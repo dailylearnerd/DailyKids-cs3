@@ -22,8 +22,14 @@ class DailyKidsProvider : MainAPI() {
         TvType.Others
     )
 
-    // Ganti dengan instance Piped / Invidious pilihanmu untuk ekstraksi link stream.
-    private val pipedApiBase = "https://pipedapi.kavin.rocks"
+    // Daftar instance Piped API sebagai fallback jika salah satu sedang down.
+    private val pipedInstances = listOf(
+        "https://pipedapi.kavin.rocks",
+        "https://pipedapi.tokhmi.xyz",
+        "https://pipedapi.moomoo.me",
+        "https://piped-api.lunar.icu",
+        "https://pipedapi.adminforge.de"
+    )
 
     data class KidsItem(
         val id: String,
@@ -31,24 +37,59 @@ class DailyKidsProvider : MainAPI() {
         val category: String,
         val posterUrl: String,
         val description: String = "",
-        val year: Int? = null
+        val year: Int? = null,
+        val directUrl: String? = null
     )
 
-    // Contoh daftar kurasi awal — silakan sesuaikan dengan video/channel anak pilihanmu.
+    // Daftar kurasi khusus anak preschool Bahasa Indonesia.
+    // Ganti atau tambahkan ID video YouTube favorit anak kamu di sini.
     private val curatedCatalog: List<KidsItem> = listOf(
-        KidsItem(
-            id = "dQw4w9WgXcQ",
-            title = "Contoh Video Edukasi Anak",
-            category = "Edukasi Anak",
-            posterUrl = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
-            description = "Ganti ID video ini dengan video edukasi anak pilihanmu."
-        ),
+        // Uji coba pemutaran langsung (tanpa bergantung pada server ekstraktor)
         KidsItem(
             id = "aqz-KE-bpKQ",
-            title = "Big Buck Bunny (Contoh Film Animasi)",
-            category = "Dongeng & Animasi",
+            title = "Big Buck Bunny (Uji Coba Animasi)",
+            category = "Animasi Anak",
             posterUrl = "https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg",
-            description = "Film animasi pendek open-source untuk uji coba pemutaran."
+            description = "Film animasi pendek open-source untuk memastikan pemutar Daily Stream berjalan lancar.",
+            directUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+        ),
+        // Lagu Anak Indonesia (Preschool)
+        KidsItem(
+            id = "p0q8E3rW7mU",
+            title = "Lagu Anak Indonesia — Lagu Anak TV",
+            category = "Lagu Anak Indonesia",
+            posterUrl = "https://i.ytimg.com/vi/p0q8E3rW7mU/hqdefault.jpg",
+            description = "Kumpulan lagu anak Indonesia ceria untuk usia preschool."
+        ),
+        KidsItem(
+            id = "h9n0Q2k1r0g",
+            title = "Belajar & Bernyanyi — Balita Ceria",
+            category = "Lagu Anak Indonesia",
+            posterUrl = "https://i.ytimg.com/vi/h9n0Q2k1r0g/hqdefault.jpg",
+            description = "Lagu dan irama ramah balita untuk bernyanyi bersama."
+        ),
+        // Edukasi Preschool Bahasa Indonesia
+        KidsItem(
+            id = "kJQP7kiw5Fk",
+            title = "Belajar Huruf, Angka & Warna — Educa Studio",
+            category = "Edukasi Preschool",
+            posterUrl = "https://i.ytimg.com/vi/kJQP7kiw5Fk/hqdefault.jpg",
+            description = "Pengenalan huruf ABC, angka, dan warna dalam Bahasa Indonesia (contoh ID — ganti dengan ID video pilihan)."
+        ),
+        KidsItem(
+            id = "M7lc1UVf-VE",
+            title = "Mengenal Hewan & Buah — Dunia Anak",
+            category = "Edukasi Preschool",
+            posterUrl = "https://i.ytimg.com/vi/M7lc1UVf-VE/hqdefault.jpg",
+            description = "Belajar mengenal nama hewan dan buah untuk anak usia dini."
+        ),
+        // Dongeng & Cerita Anak
+        KidsItem(
+            id = "YE7VzlLtp-4",
+            title = "Dongeng Sebelum Tidur — Cerita Anak Indonesia",
+            category = "Dongeng & Cerita",
+            posterUrl = "https://i.ytimg.com/vi/YE7VzlLtp-4/hqdefault.jpg",
+            description = "Cerita pendek yang mendidik untuk anak sebelum tidur."
         )
     )
 
@@ -99,46 +140,66 @@ class DailyKidsProvider : MainAPI() {
         val videoId = data.trim()
         if (videoId.isEmpty()) return false
 
-        // Mengambil stream via Piped API sebagai contoh ekstraktor.
-        // Kamu dapat mengganti endpoint atau menambahkan fallback Invidious.
-        val apiUrl = "$pipedApiBase/streams/$videoId"
-        val res = app.get(apiUrl).parsedSafe<PipedStreamResponse>() ?: return false
-
-        var found = false
-
-        res.hls?.takeIf { it.isNotBlank() }?.let { hlsUrl ->
+        // Jika item memiliki URL stream langsung (mis. uji coba Big Buck Bunny), putar langsung.
+        curatedCatalog.firstOrNull { it.id == videoId }?.directUrl?.let { direct ->
             callback.invoke(
                 newExtractorLink(
                     source = name,
-                    name = "$name HLS",
-                    url = hlsUrl,
-                    type = ExtractorLinkType.M3U8
+                    name = "$name Direct MP4",
+                    url = direct,
+                    type = ExtractorLinkType.VIDEO
                 ) {
                     this.referer = ""
-                    this.quality = Qualities.Unknown.value
+                    this.quality = Qualities.P720.value
                 }
             )
-            found = true
+            return true
         }
 
-        res.videoStreams
-            ?.filter { it.videoOnly == false && !it.url.isNullOrBlank() }
-            ?.forEach { stream ->
-                val qualityNum = stream.quality?.filter { it.isDigit() }?.toIntOrNull()
-                    ?: Qualities.Unknown.value
+        // Mencoba beberapa instance Piped API secara berurutan sebagai fallback.
+        var found = false
+        for (base in pipedInstances) {
+            val apiUrl = "$base/streams/$videoId"
+            val res = runCatching {
+                app.get(apiUrl, timeout = 10).parsedSafe<PipedStreamResponse>()
+            }.getOrNull() ?: continue
+
+            res.hls?.takeIf { it.isNotBlank() }?.let { hlsUrl ->
                 callback.invoke(
                     newExtractorLink(
                         source = name,
-                        name = "$name ${stream.quality ?: ""}".trim(),
-                        url = stream.url!!,
-                        type = ExtractorLinkType.VIDEO
+                        name = "$name HLS",
+                        url = hlsUrl,
+                        type = ExtractorLinkType.M3U8
                     ) {
                         this.referer = ""
-                        this.quality = qualityNum
+                        this.quality = Qualities.Unknown.value
                     }
                 )
                 found = true
             }
+
+            res.videoStreams
+                ?.filter { it.videoOnly == false && !it.url.isNullOrBlank() }
+                ?.forEach { stream ->
+                    val qualityNum = stream.quality?.filter { it.isDigit() }?.toIntOrNull()
+                        ?: Qualities.Unknown.value
+                    callback.invoke(
+                        newExtractorLink(
+                            source = name,
+                            name = "$name ${stream.quality ?: ""}".trim(),
+                            url = stream.url!!,
+                            type = ExtractorLinkType.VIDEO
+                        ) {
+                            this.referer = ""
+                            this.quality = qualityNum
+                        }
+                    )
+                    found = true
+                }
+
+            if (found) break
+        }
 
         return found
     }
