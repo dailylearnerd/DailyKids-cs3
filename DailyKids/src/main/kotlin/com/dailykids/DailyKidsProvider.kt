@@ -51,7 +51,7 @@ class DailyKidsProvider : MainAPI() {
             category = "Animasi Anak",
             posterUrl = "https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg",
             description = "Film animasi pendek open-source untuk memastikan pemutar Daily Stream berjalan lancar.",
-            directUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+            directUrl = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
         ),
         // Lagu Anak Indonesia (Preschool)
         KidsItem(
@@ -145,9 +145,9 @@ class DailyKidsProvider : MainAPI() {
             callback.invoke(
                 newExtractorLink(
                     source = name,
-                    name = "$name Direct MP4",
+                    name = "$name Direct HLS",
                     url = direct,
-                    type = ExtractorLinkType.VIDEO
+                    type = ExtractorLinkType.M3U8
                 ) {
                     this.referer = ""
                     this.quality = Qualities.P720.value
