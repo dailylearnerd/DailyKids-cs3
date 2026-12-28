@@ -108,14 +108,15 @@ class DailyKidsProvider : MainAPI() {
 
         res.hls?.takeIf { it.isNotBlank() }?.let { hlsUrl ->
             callback.invoke(
-                ExtractorLink(
+                newExtractorLink(
                     source = name,
                     name = "$name HLS",
                     url = hlsUrl,
-                    referer = "",
-                    quality = Qualities.Unknown.value,
-                    isM3u8 = true
-                )
+                    type = ExtractorLinkType.M3U8
+                ) {
+                    this.referer = ""
+                    this.quality = Qualities.Unknown.value
+                }
             )
             found = true
         }
@@ -126,14 +127,15 @@ class DailyKidsProvider : MainAPI() {
                 val qualityNum = stream.quality?.filter { it.isDigit() }?.toIntOrNull()
                     ?: Qualities.Unknown.value
                 callback.invoke(
-                    ExtractorLink(
+                    newExtractorLink(
                         source = name,
                         name = "$name ${stream.quality ?: ""}".trim(),
                         url = stream.url!!,
-                        referer = "",
-                        quality = qualityNum,
-                        isM3u8 = false
-                    )
+                        type = ExtractorLinkType.VIDEO
+                    ) {
+                        this.referer = ""
+                        this.quality = qualityNum
+                    }
                 )
                 found = true
             }
