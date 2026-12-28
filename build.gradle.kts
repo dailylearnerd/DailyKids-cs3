@@ -38,7 +38,7 @@ subprojects {
 
     cloudstream {
         // Ganti dengan UsernameGitHub/NamaRepo kamu setelah di-push ke GitHub
-        setRepo(System.getenv("GITHUB_REPOSITORY") ?: "YourGitHubUsername/DailyKids-cs3")
+        setRepo(System.getenv("GITHUB_REPOSITORY") ?: "dailylearnerd/DailyKids-cs3")
     }
 
     android {
