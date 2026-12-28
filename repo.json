@@ -1,0 +1,8 @@
+{
+  "name": "DailyKids Repository",
+  "description": "Repository ekstensi khusus anak-anak untuk Daily Stream dan Cloudstream.",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/dailylearnerd/DailyKids-cs3/builds/plugins.json"
+  ]
+}

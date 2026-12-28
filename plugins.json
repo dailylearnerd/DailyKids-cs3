@@ -1,0 +1,24 @@
+[
+    {
+        "iconUrl": "https://www.google.com/s2/favicons?domain=youtubekids.com&sz=%size%",
+        "fileHash": "sha256-a129bc337839571ae06391d47b90acad72f9fb63383f1cf7b739f4cd9ecdd75f",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/dailylearnerd/DailyKids-cs3",
+        "fileSize": 16943,
+        "status": 1,
+        "language": "id",
+        "authors": [
+            "DailyStream"
+        ],
+        "tvTypes": [
+            "Movie",
+            "TvSeries",
+            "Others"
+        ],
+        "version": 3,
+        "internalName": "DailyKids",
+        "description": "Ekstensi kurasi video khusus anak-anak (aman & terkontrol) untuk Daily Stream dan Cloudstream.",
+        "url": "https://raw.githubusercontent.com/dailylearnerd/DailyKids-cs3/builds/DailyKids.cs3",
+        "name": "DailyKids"
+    }
+]
